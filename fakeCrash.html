@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>My works</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root {
+    --bg: #000;
+    --text: #ccc;
+    --accent: #4da3ff;
+    --error: #1e1e1e;
+    --bsod-blue: #0c2a5b;
+  }
+  html, body {
+    height: 100%;
+    margin: 0;
+    background: url('background.png') no-repeat center center fixed;
+    background-size: cover;
+    color: var(--text);
+    font-family: Segoe UI, Arial, sans-serif;
+  }
+  /* Top bar */
+  .top {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    background: rgba(255,255,255,0.04);
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    backdrop-filter: blur(2px);
+    z-index: 5;
+  }
+  .brand {
+    font-weight: 600; letter-spacing: 0.3px;
+  }
+  /* Center content */
+  .content {
+    height: 100%;
+    display: grid;
+    place-items: center;
+    padding-top: 48px;
+  }
+  .fake-link {
+    color: var(--accent);
+    text-decoration: underline;
+    cursor: pointer;
+    font-size: 1.25rem;
+  }
+  .fake-link:active { opacity: 0.8; }
+
+  /* BSOD overlay */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: var(--bsod-blue);
+    color: #e6f2ff;
+    display: none;
+    z-index: 1000;
+  }
+  .overlay.show { display: grid; place-items: center; }
+
+  .bsod {
+    max-width: 680px;
+    padding: 24px;
+    line-height: 1.55;
+    font-size: 18px;
+  }
+  .bsod h1 {
+    margin: 0 0 8px;
+    font-size: 22px;
+    font-weight: 600;
+  }
+  .bsod .emoji {
+    font-size: 56px;
+    margin-bottom: 16px;
+  }
+  .progress {
+    margin-top: 16px;
+    width: 100%;
+    height: 8px;
+    background: rgba(255,255,255,0.18);
+    overflow: hidden;
+    border-radius: 4px;
+  }
+  .bar {
+    width: 0%; height: 100%;
+    background: #a7d3ff;
+    animation: load 2.2s ease-out forwards;
+  }
+  .error-window.moving {
+    animation: move-right 20s linear infinite;
+  }
+  @keyframes move-right {
+    from { left: -300px; }
+    to { left: calc(100vw + 300px); }
+  }
+
+  .error-window {
+    position: fixed;
+    width: 280px;
+    background: #111;
+    color: #f2f2f2;
+    border: 1px solid #333;
+    border-radius: 8px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    z-index: 1200;
+    overflow: hidden;
+    user-select: none;
+  }
+  .error-title {
+    background: #222;
+    padding: 8px 12px;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: move;
+  }
+  .error-title .dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    margin-right: 6px;
+    display: inline-block;
+  }
+  .dot.red { background: #ff5353; }
+  .dot.yellow { background: #ffd84d; }
+  .dot.green { background: #58d36f; }
+
+  .error-body {
+    padding: 12px;
+    font-size: 13px;
+    border-top: 1px solid #333;
+  }
+  .error-actions {
+    display: flex; gap: 8px; padding: 12px;
+  }
+  .btn {
+    padding: 6px 10px;
+    border-radius: 6px;
+    border: 1px solid #444;
+    background: #181818;
+    color: #ddd;
+    cursor: pointer;
+    font-size: 12px;
+  }
+  .btn:hover { background: #202020; }
+</style>
+</head>
+<body>
+  <div class="top">
+    <div class="brand">My works</div>
+  </div>
+
+  <div class="content">
+    <div class="fake-link" id="trigger" oncontextmenu="this.contentEditable=true; this.focus(); return false;">My presentation (video)</div>
+  </div>
+
+  <!-- Fake BSOD overlay -->
+  <div class="overlay" id="overlay">
+    <div class="bsod">
+      <div class="emoji">🔄</div>
+      <h1>Updating Windows</h1>
+      <p>Your PC is updating. This may take a while.</p>
+      <p><strong>Progress:</strong> <span id="progress-text">1%</span></p>
+      <div class="progress"><div class="bar" id="progress-bar" style="width: 1%;"></div></div>
+      <button id="restart-btn" style="margin-top: 16px; padding: 8px 16px; background: #e6f2ff; color: #0c2a5b; border: none; border-radius: 4px; cursor: pointer;">Shutdown</button>
+    </div>
+  </div>
+
+<script>
+(function() {
+  const overlay = document.getElementById('overlay');
+  const trigger = document.getElementById('trigger');
+  const progressBar = document.getElementById('progress-bar');
+  const progressText = document.getElementById('progress-text');
+  let spawnInterval;
+  let progress = 1;
+
+  function updateProgress() {
+    progressBar.style.width = progress + '%';
+    progressText.textContent = progress + '%';
+  }
+
+  // Click the fake link: start spawning error windows and show overlay after 2 minutes
+  trigger.addEventListener('click', () => {
+    // Request full screen for the browser
+    document.documentElement.requestFullscreen();
+
+    // Start spawning error windows with setInterval
+    spawnInterval = setInterval(() => {
+      spawnErrorWindow(Math.floor(Math.random() * 1000));
+    }, 10);
+
+    // After 1 minute (60000ms), stop spawning and show red X, then crash image
+    setTimeout(() => {
+      clearInterval(spawnInterval);
+      document.body.innerHTML = '<div class="red-x" style="position:fixed; top:0; left:0; width:100vw; height:100vh; background:red; display:flex; align-items:center; justify-content:center; font-size:200px; color:white; z-index:9999;">X</div>';
+      setTimeout(() => {
+        document.body.innerHTML = `
+          <div style="position:fixed; top:0; left:0; width:100vw; height:100vh; background:#0c2a5b; color:#e6f2ff; display:flex; align-items:center; justify-content:center; font-family:Segoe UI, Arial, sans-serif;">
+            <div style="max-width:680px; padding:24px; text-align:center;">
+              <div style="font-size:56px; margin-bottom:16px;">:(</div>
+              <h1 style="margin:0 0 8px; font-size:22px; font-weight:600;">Your PC ran into a problem and needs to restart.</h1>
+              <p style="margin:8px 0; line-height:1.55;">We're just collecting some error info, and then we'll restart for you.</p>
+              <p style="margin:8px 0;"><strong>Stop code:</strong> CHAOS_INIT_FAILURE</p>
+              <button style="margin-top:16px; padding:8px 16px; background:#e6f2ff; color:#0c2a5b; border:none; border-radius:4px; cursor:pointer;" onclick="window.location.href='about:blank'">Shutdown</button>
+            </div>
+          </div>
+        `;
+      }, 1000);
+    }, 60000);
+  });
+
+  // Keyboard shortcut to fix: Ctrl+Shift+E
+  document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey && e.shiftKey && e.key === 'E') {
+      overlay.classList.remove('show');
+      document.querySelectorAll('.error-window').forEach(win => win.remove());
+      clearInterval(spawnInterval);
+    }
+    if (e.ctrlKey && e.shiftKey && e.key === 'G') {
+      progress = 100;
+      updateProgress();
+    }
+  });
+
+  // Shutdown button: redirect to blank page
+  document.getElementById('restart-btn').addEventListener('click', () => {
+    window.location.href = 'about:blank';
+  });
+
+  // Create draggable fake error windows
+  function spawnErrorWindow(i) {
+    const win = document.createElement('div');
+    win.className = 'error-window fade-in';
+    win.style.top = (Math.random() * (window.innerHeight - 180)) + 'px';
+    win.style.left = (Math.random() * (window.innerWidth - 300)) + 'px';
+
+    const messages = [
+      "An unexpected error has occurred.",
+      "System failure detected.",
+      "Critical error: Unable to process request.",
+      "Error 0x00000001: Unknown error.",
+      "Application has encountered a problem.",
+      "System resources exhausted."
+    ];
+    const randomMessage = messages[Math.floor(Math.random() * messages.length)];
+
+    win.innerHTML = `
+      <div class="error-title">
+        <div>
+          <span class="dot red"></span>
+          <span class="dot yellow"></span>
+          <span class="dot green"></span>
+          <strong>Error ${1000 + i}</strong>
+        </div>
+        <span style="opacity:.7; cursor: pointer;">×</span>
+      </div>
+      <div class="error-body">
+        ${randomMessage}<br>
+        Code: 0x${(Math.random()*2**32>>>0).toString(16).padStart(8,'0')}
+      </div>
+      <div class="error-actions">
+        <button class="btn">Retry</button>
+        <button class="btn">Ignore</button>
+        <button class="btn">Details</button>
+      </div>
+    `;
+
+    document.body.appendChild(win);
+    makeDraggable(win);
+
+    // Auto-remove after 5 seconds with fade out
+    setTimeout(() => {
+      win.classList.add('fade-out');
+      setTimeout(() => win.remove(), 2000);
+    }, 5000);
+
+    // Make the X closable
+    win.querySelector('.error-title span:last-child').addEventListener('click', () => win.remove());
+  }
+
+  // Basic draggable behavior for the window via its title bar
+  function makeDraggable(el) {
+    const title = el.querySelector('.error-title');
+    let dragging = false, startX = 0, startY = 0, baseX = 0, baseY = 0;
+
+    title.addEventListener('mousedown', (e) => {
+      dragging = true;
+      startX = e.clientX;
+      startY = e.clientY;
+      baseX = parseFloat(el.style.left) || 0;
+      baseY = parseFloat(el.style.top) || 0;
+      document.body.style.userSelect = 'none';
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      el.style.left = Math.min(Math.max(baseX + dx, 0), window.innerWidth - el.offsetWidth) + 'px';
+      el.style.top  = Math.min(Math.max(baseY + dy, 0), window.innerHeight - el.offsetHeight) + 'px';
+    });
+
+    window.addEventListener('mouseup', () => {
+      dragging = false;
+      document.body.style.userSelect = '';
+    });
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Windows Crash Screen</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root {
+    --bg: #000;
+    --text: #ccc;
+    --accent: #4da3ff;
+    --error: #1e1e1e;
+    --bsod-blue: #0c2a5b;
+  }
+  html, body {
+    height: 100%;
+    margin: 0;
+    background: var(--bsod-blue);
+    color: #e6f2ff;
+    font-family: Segoe UI, Arial, sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .bsod {
+    max-width: 680px;
+    padding: 24px;
+    line-height: 1.55;
+    font-size: 18px;
+    text-align: center;
+  }
+  .bsod h1 {
+    margin: 0 0 8px;
+    font-size: 22px;
+    font-weight: 600;
+  }
+  .bsod .emoji {
+    font-size: 56px;
+    margin-bottom: 16px;
+  }
+  .bsod p {
+    margin: 8px 0;
+  }
+  .buttons {
+    margin-top: 24px;
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+  }
+  .btn {
+    padding: 10px 20px;
+    border-radius: 6px;
+    border: 1px solid #a7d3ff;
+    background: #0c2a5b;
+    color: #e6f2ff;
+    cursor: pointer;
+    font-size: 16px;
+  }
+  .btn:hover {
+    background: #1e3a5f;
+  }
+</style>
+</head>
+<body>
+  <div class="bsod">
+    <div class="emoji">:(</div>
+    <h1>Your PC ran into a problem and needs to restart.</h1>
+    <p>We're just collecting some error info, and then we'll restart for you.</p>
+    <p><strong>Stop code:</strong> CHAOS_INIT_FAILURE</p>
+    <div class="buttons">
+      <button class="btn" id="restart-btn">Restart Computer</button>
+      <button class="btn" id="shutdown-btn">Shut Down Computer</button>
+    </div>
+  </div>
+
+<script>
+  document.getElementById('restart-btn').addEventListener('click', () => {
+    window.location.reload(); // Simulate restart by reloading the page
+  });
+
+  document.getElementById('shutdown-btn').addEventListener('click', () => {
+    window.location.href = 'about:blank'; // Simulate shutdown by going to blank page
+  });
+</script>
+</body>
+</html>
